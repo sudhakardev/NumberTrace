@@ -26,7 +26,7 @@ chrome.storage.local.get({ pins: [] }, (result) => {
   }
 });
 
-function capturePin() {
+async function capturePin() {
   const selection = window.getSelection();
   const selectedText = selection.toString().trim();
 
@@ -36,73 +36,39 @@ function capturePin() {
   }
 
   const context = getContext(selection);
-  const parsedNumber = parseNumber(selectedText, context);
   
-  if (isNaN(parsedNumber)) {
-    showToast("Selected text is not a valid number.", "error");
-    return;
-  }
-
-  const pin = {
-    id: Date.now().toString(),
-    rawText: selectedText,
-    parsedValue: parsedNumber,
-    context: context,
-    url: window.location.href,
-    title: document.title,
-    timestamp: Date.now()
-  };
-
-  chrome.storage.local.get({ pins: [] }, (result) => {
-    const updatedPins = [...result.pins, pin];
-    chrome.storage.local.set({ pins: updatedPins });
-  });
-}
-
-function parseNumber(str, contextStr = "") {
-  let lowerStr = str.toLowerCase().trim();
-  let valStr = lowerStr;
-
-  let isNegative = false;
-  if (valStr.startsWith('(') && valStr.endsWith(')')) {
-    isNegative = true;
-    valStr = valStr.substring(1, valStr.length - 1);
-  } else if (valStr.startsWith('-')) {
-    isNegative = true;
-  }
-
-  let isPercentage = false;
-  if (valStr.includes('%')) {
-    isPercentage = true;
-  }
-
-  valStr = valStr.replace(/,/g, '');
-  valStr = valStr.replace(/[^\d.-]/g, '');
-
-  let val = parseFloat(valStr);
-  if (isNaN(val)) return NaN;
-
-  if (isNegative) val = -Math.abs(val);
-
-  let multiplier = 1;
-  if (lowerStr.match(/t(rillion)?$/)) multiplier = 1e12;
-  else if (lowerStr.match(/b(illion|n)?$/)) multiplier = 1e9;
-  else if (lowerStr.match(/m(illion)?$/)) multiplier = 1e6;
-  else if (lowerStr.match(/k$/) || lowerStr.includes('thousand')) multiplier = 1e3;
-  else {
-    const idx = contextStr.toLowerCase().indexOf(lowerStr);
-    if (idx !== -1) {
-      const nextWords = contextStr.substring(idx + lowerStr.length).trim().toLowerCase();
-      if (nextWords.startsWith('trillion')) multiplier = 1e12;
-      else if (nextWords.startsWith('billion') || nextWords.startsWith('bn')) multiplier = 1e9;
-      else if (nextWords.startsWith('million')) multiplier = 1e6;
-      else if (nextWords.startsWith('thousand')) multiplier = 1e3;
+  try {
+    const res = await fetch("http://localhost:8000/api/parse", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rawText: selectedText, context: context })
+    });
+    const data = await res.json();
+    
+    if (data.parsedValue === null) {
+      showToast("Selected text is not a valid number.", "error");
+      return;
     }
-  }
 
-  val *= multiplier;
-  if (isPercentage && multiplier === 1) val /= 100;
-  return val;
+    const pin = {
+      id: Date.now().toString(),
+      rawText: selectedText,
+      parsedValue: data.parsedValue,
+      context: context,
+      url: window.location.href,
+      title: document.title,
+      timestamp: Date.now(),
+      tags: data.tags
+    };
+
+    chrome.storage.local.get({ pins: [] }, (result) => {
+      const updatedPins = [...result.pins, pin];
+      chrome.storage.local.set({ pins: updatedPins });
+    });
+  } catch (err) {
+    showToast("Could not connect to Python backend.", "error");
+    console.error(err);
+  }
 }
 
 function getContext(selection) {
@@ -273,7 +239,7 @@ function drag(e) {
   }
 }
 
-function renderDashboard(pins) {
+async function renderDashboard(pins) {
   currentPins = pins;
   const content = shadowRoot.getElementById('nt-content');
   if (pins.length === 0) {
@@ -286,50 +252,31 @@ function renderDashboard(pins) {
   let magicFormulaHtml = '';
 
   if (pins.length >= 2) {
-    const p1 = reversedPins[0];
-    const p2 = reversedPins[1];
-    const v1 = p1.parsedValue, v2 = p2.parsedValue;
-    const diff = Math.abs(v1 - v2);
-    const avg = (v1 + v2) / 2;
-    const pctDiff = avg === 0 ? (diff === 0 ? 0 : 100) : (diff / Math.abs(avg)) * 100;
-
-    let statusClass = 'nt-success';
-    if (pctDiff > 0 && pctDiff <= 5) statusClass = 'nt-warning';
-    else if (pctDiff > 5) statusClass = 'nt-danger';
-
-    let statusText = 'Exact Match';
-    if (pctDiff > 0 && pctDiff <= 5) statusText = 'Minor Variance (<5%)';
-    else if (pctDiff > 5) statusText = 'Mismatch (>5%)';
-
-    const hints = [];
-    if (v1 > 0 && v2 > 0) {
-      const ratio = Math.max(v1, v2) / Math.min(v1, v2);
-      if (ratio >= 900 && ratio <= 1100) hints.push('Possible Scale Mismatch (1000x off).');
-      else if (ratio >= 900000 && ratio <= 1100000) hints.push('Possible Scale Mismatch (1,000,000x off).');
-    }
-    
-    // Check Magic Formula for 3 pins
-    if (pins.length >= 3) {
-      const p3 = reversedPins[2];
-      const v3 = p3.parsedValue;
-      // Check if any two sum to the third
-      const vals = [v1, v2, v3];
-      const sorted = [...vals].sort((a,b)=>a-b);
-      if (Math.abs((sorted[0] + sorted[1]) - sorted[2]) < 0.01) {
-         magicFormulaHtml = `<div class="nt-formula">Subtotal match:<br>${sorted[0].toLocaleString(undefined, {maximumFractionDigits:2})} + ${sorted[1].toLocaleString(undefined, {maximumFractionDigits:2})} = ${sorted[2].toLocaleString(undefined, {maximumFractionDigits:2})}</div>`;
+    try {
+      const res = await fetch("http://localhost:8000/api/reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pins: reversedPins })
+      });
+      const data = await res.json();
+      
+      if (data.formula) {
+        magicFormulaHtml = `<div class="nt-formula">Subtotal match:<br>${data.formula}</div>`;
       }
+      
+      let hintsHtml = data.hints.length > 0 ? `<div class="nt-hint">Note:<br>• ${data.hints.join('<br>• ')}</div>` : '';
+
+      reconHtml = `
+        <div class="nt-reconciliation">
+          <div class="nt-diff ${data.statusClass}">${data.diff.toLocaleString(undefined, {maximumFractionDigits:2})}</div>
+          <div class="nt-diff-percent ${data.statusClass}">${data.pctDiff.toFixed(2)}% Difference (${data.statusText})</div>
+          ${hintsHtml}
+          ${magicFormulaHtml}
+        </div>
+      `;
+    } catch(err) {
+      reconHtml = `<div class="nt-reconciliation"><div class="nt-hint" style="color: #e74c3c">Backend disconnected. Start the Python server.</div></div>`;
     }
-
-    let hintsHtml = hints.length > 0 ? `<div class="nt-hint">Note: ${hints.join('<br>')}</div>` : '';
-
-    reconHtml = `
-      <div class="nt-reconciliation">
-        <div class="nt-diff ${statusClass}">${diff.toLocaleString(undefined, {maximumFractionDigits:2})}</div>
-        <div class="nt-diff-percent ${statusClass}">${pctDiff.toFixed(2)}% Difference (${statusText})</div>
-        ${hintsHtml}
-        ${magicFormulaHtml}
-      </div>
-    `;
   }
 
   let pinsHtml = '<div class="nt-pins">';

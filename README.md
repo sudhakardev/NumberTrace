@@ -15,13 +15,20 @@ By pinning numbers on different tabs, the extension computes the variance and fl
 
 ## Installation
 
-To install NumberTrace locally for development:
+NumberTrace now operates with a fast, lightweight UI client (Chrome Extension) and a powerful NLP backend (Python). You must run both for the tool to work.
 
+### 1. Start the Python Backend
 1. Clone this repository.
-2. Open Google Chrome and navigate to `chrome://extensions/`.
-3. Enable **Developer mode** in the top right corner.
-4. Click **Load unpacked**.
-5. Select the cloned repository folder.
+2. Navigate to the `server` directory: `cd NumberTrace/server`
+3. Install the dependencies: `pip install -r requirements.txt`
+4. Start the FastAPI server: `uvicorn main:app --reload`
+5. The server will run on `http://localhost:8000`.
+
+### 2. Install the Chrome Extension
+1. Open Google Chrome and navigate to `chrome://extensions/`.
+2. Enable **Developer mode** in the top right corner.
+3. Click **Load unpacked**.
+4. Select the main `NumberTrace` repository folder.
 
 ## Usage
 
@@ -33,9 +40,10 @@ To install NumberTrace locally for development:
 
 ## Architecture
 
-- **Manifest V3:** Adheres to the latest Chrome extension standards.
+- **Python/FastAPI Backend:** Handles complex natural language parsing, semantic tagging, and reconciliation logic.
+- **Manifest V3:** Adheres to the latest Chrome extension standards for the client UI.
 - **Vanilla JS/CSS:** No external dependencies. UI is built natively.
-- **chrome.storage.local:** State is managed locally.
+- **chrome.storage.local:** State is managed locally across tabs.
 - **Shadow DOM:** Used in `content.js` to isolate the widget's CSS from the host page.
 
 ## License
