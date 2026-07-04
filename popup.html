@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="header">
+    <h1>NumberTrace</h1>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-active">Active Pins</button>
+      <button class="tab-btn" id="tab-history">History</button>
+    </div>
+  </div>
+
+  <div id="view-active" class="view active">
+    <div id="reconciliation-panel"></div>
+    <div id="active-pins" class="pins-container"></div>
+    <button id="clear-active-btn" class="danger-btn">Clear All Pins</button>
+  </div>
+
+  <div id="view-history" class="view">
+    <div class="history-controls">
+      <input type="text" id="search-history" placeholder="Search by title or value...">
+      <div class="history-actions">
+        <button id="export-btn">Export CSV</button>
+        <button id="clear-history-btn" class="danger-btn">Clear All</button>
+      </div>
+    </div>
+    <div id="history-pins" class="pins-container"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
