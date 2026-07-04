@@ -1,4 +1,3 @@
-// --- MESSAGING & SETUP ---
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "capture_pin") {
     capturePin();
@@ -27,7 +26,6 @@ chrome.storage.local.get({ pins: [] }, (result) => {
   }
 });
 
-// --- CORE LOGIC ---
 function capturePin() {
   const selection = window.getSelection();
   const selectedText = selection.toString().trim();
@@ -163,7 +161,6 @@ function showToast(message, type = "success") {
   }, 3000);
 }
 
-// --- FLOATING DASHBOARD LOGIC ---
 let dashboardHost = null;
 let shadowRoot = null;
 let currentPins = [];
@@ -195,7 +192,7 @@ function initDashboard() {
       cursor: grab; display: flex; justify-content: space-between; align-items: center; user-select: none;
     }
     .nt-header:active { cursor: grabbing; }
-    .nt-title { font-weight: 700; font-size: 15px; letter-spacing: -0.3px; display: flex; align-items: center; gap: 6px; }
+    .nt-title { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 6px; }
     .nt-close { background: none; border: none; color: #adb5bd; cursor: pointer; font-size: 18px; padding: 0; line-height: 1; }
     .nt-close:hover { color: #fff; }
     .nt-body { padding: 16px; max-height: 400px; overflow-y: auto; }
@@ -208,9 +205,9 @@ function initDashboard() {
     .nt-hint, .nt-formula { margin-top: 12px; padding: 10px 12px; border-radius: 8px; font-size: 12px; font-weight: 500; text-align: left; line-height: 1.4; }
     .nt-hint { background: rgba(52, 152, 219, 0.15); color: #89d1ec; border: 1px solid rgba(52, 152, 219, 0.2); }
     .nt-formula { background: rgba(155, 89, 182, 0.15); color: #d288d6; border: 1px solid rgba(155, 89, 182, 0.2); font-weight: 600; }
-    .nt-pins { display: flex; flex-direction: column; gap: 10px; perspective: 800px; }
-    .nt-pin { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.04); padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); transform-style: preserve-3d; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    .nt-pin:hover { background: rgba(255,255,255,0.08); transform: translateY(-3px) rotateX(4deg) rotateY(-2deg) translateZ(15px); box-shadow: -4px 12px 24px rgba(0,0,0,0.4), inset 0 1px 1px rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.15); }
+    .nt-pins { display: flex; flex-direction: column; gap: 8px; }
+    .nt-pin { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; transition: background 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .nt-pin:hover { background: rgba(255,255,255,0.06); box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-color: rgba(255,255,255,0.1); }
     .nt-pin-val { font-size: 16px; font-weight: 700; }
     .nt-pin-ctx { font-size: 11px; color: #adb5bd; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
     .nt-del-btn { background: none; border: none; color: #adb5bd; cursor: pointer; font-size: 16px; opacity: 0.3; transition: opacity 0.2s, color 0.2s; padding: 4px; line-height: 1; border-radius: 4px; }
@@ -228,7 +225,7 @@ function initDashboard() {
   container.className = 'nt-dashboard';
   container.innerHTML = `
     <div class="nt-header" id="nt-drag">
-      <div class="nt-title">✨ NumberTrace</div>
+      <div class="nt-title">NumberTrace</div>
       <button class="nt-close" id="nt-close">&times;</button>
     </div>
     <div class="nt-body" id="nt-content"></div>
@@ -319,11 +316,11 @@ function renderDashboard(pins) {
       const vals = [v1, v2, v3];
       const sorted = [...vals].sort((a,b)=>a-b);
       if (Math.abs((sorted[0] + sorted[1]) - sorted[2]) < 0.01) {
-         magicFormulaHtml = `<div class="nt-formula">💡 Magic Formula Detected:<br>${sorted[0].toLocaleString(undefined, {maximumFractionDigits:2})} + ${sorted[1].toLocaleString(undefined, {maximumFractionDigits:2})} = ${sorted[2].toLocaleString(undefined, {maximumFractionDigits:2})}</div>`;
+         magicFormulaHtml = `<div class="nt-formula">Subtotal match:<br>${sorted[0].toLocaleString(undefined, {maximumFractionDigits:2})} + ${sorted[1].toLocaleString(undefined, {maximumFractionDigits:2})} = ${sorted[2].toLocaleString(undefined, {maximumFractionDigits:2})}</div>`;
       }
     }
 
-    let hintsHtml = hints.length > 0 ? `<div class="nt-hint">💡 ${hints.join('<br>')}</div>` : '';
+    let hintsHtml = hints.length > 0 ? `<div class="nt-hint">Note: ${hints.join('<br>')}</div>` : '';
 
     reconHtml = `
       <div class="nt-reconciliation">
